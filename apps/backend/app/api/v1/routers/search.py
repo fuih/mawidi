@@ -26,9 +26,9 @@ async def search_doctors(
     )
     
     if specialty:
-        query = query.where(Doctor.specialty == specialty)
+        query = query.where(Doctor.specialty.ilike(specialty))
     if city:
-        query = query.where(Doctor.city == city)
+        query = query.where(Doctor.city.ilike(city))
     if gender:
         query = query.where(Doctor.gender.ilike(gender))
     if name:
