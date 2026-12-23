@@ -11,7 +11,7 @@ export const getImageUrl = (path: string | null) => {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
+  timeout: 65000,
   withCredentials: true,
   xsrfCookieName: "csrf_token",
   xsrfHeaderName: "X-CSRF-Token",

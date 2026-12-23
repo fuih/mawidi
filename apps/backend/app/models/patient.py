@@ -4,6 +4,7 @@ Supports both registered and guest patients (hybrid approach).
 """
 
 import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import String
@@ -30,6 +31,8 @@ class Patient(TimestampMixin, Base):
         String(255), unique=True, index=True, nullable=True
     )
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    password_reset_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    password_reset_token_created_at: Mapped[datetime | None] = mapped_column(nullable=True)
 
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)

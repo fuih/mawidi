@@ -34,6 +34,7 @@ class Doctor(TimestampMixin, Base):
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     password_reset_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    password_reset_token_created_at: Mapped[datetime | None] = mapped_column(nullable=True)
 
     # ── Name (Latin + Arabic) ────────────────────────────────
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
