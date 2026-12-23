@@ -30,11 +30,4 @@ class TimestampMixin:
         nullable=False,
     )
 
-from app.models.patient import Patient
-from app.models.doctor import Doctor
-from app.models.appointment import Appointment
-from app.models.working_hours import WorkingHours
-from app.models.blocked_slot import BlockedSlot
-from app.models.admin import Admin
-from app.models.notification import Notification
-from app.models.assistant import Assistant
+

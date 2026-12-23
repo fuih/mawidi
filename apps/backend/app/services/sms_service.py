@@ -48,7 +48,7 @@ def send_welcome_sms(phone: str, name: str):
     if not phone:
         return
     message = (
-        f"Bienvenue Dr. {name} sur Tabibak.pro!\n"
+        f"Bienvenue Dr. {name} sur Mawidi.pro!\n"
         "Votre compte a été créé avec succès.\n"
         "Connectez-vous pour commencer à gérer vos rendez-vous."
     )
@@ -65,7 +65,7 @@ def send_password_reset_sms(phone: str, token: str):
     reset_url = f"{frontend_url}/reset-password?token={token}"
     
     message = (
-        "Tabibak.pro : Vous avez demandé la réinitialisation de votre mot de passe.\n"
+        "Mawidi.pro : Vous avez demandé la réinitialisation de votre mot de passe.\n"
         f"Cliquez ici pour le modifier : {reset_url}\n"
         "Ce lien expire dans 15 minutes."
     )
@@ -96,7 +96,7 @@ def send_appointment_notification_sms(
         if status == "pending":
             message = (
                 f"Bonjour {patient_name},\n"
-                f"Votre demande a été enregistrée sur Tabibak.pro.\n"
+                f"Votre demande a été enregistrée sur Mawidi.pro.\n"
                 f"Vous êtes le numéro #{queue_number} pour le {date_str}.\n"
                 f"Vous serez reçu par ordre d'arrivée.{cancel_text}"
             )
@@ -105,7 +105,13 @@ def send_appointment_notification_sms(
                 f"Bonjour {patient_name},\n"
                 f"Votre réservation du {date_str} a été CONFIRMÉE.\n"
                 f"Vous êtes le numéro #{queue_number} dans la file.\n"
-                f"Merci d'utiliser Tabibak.pro!{cancel_text}"
+                f"Merci d'utiliser Mawidi.pro!{cancel_text}"
+            )
+        elif status == "cancelled":
+            message = (
+                f"Bonjour {patient_name},\n"
+                f"Votre réservation du {date_str} a été ANNULÉE par le médecin.\n"
+                f"Veuillez nous excuser pour ce désagrément."
             )
         else:
             return
@@ -114,14 +120,20 @@ def send_appointment_notification_sms(
         if status == "pending":
             message = (
                 f"Bonjour {patient_name},\n"
-                f"Votre demande de RDV sur Tabibak.pro le {date_str} à {time_str} a été enregistrée.\n"
+                f"Votre demande de RDV sur Mawidi.pro le {date_str} à {time_str} a été enregistrée.\n"
                 f"Vous recevrez une confirmation sous peu.{cancel_text}"
             )
         elif status == "confirmed":
             message = (
                 f"Bonjour {patient_name},\n"
                 f"Votre RDV du {date_str} à {time_str} a été CONFIRMÉ par le médecin.\n"
-                f"Merci d'utiliser Tabibak.pro!{cancel_text}"
+                f"Merci d'utiliser Mawidi.pro!{cancel_text}"
+            )
+        elif status == "cancelled":
+            message = (
+                f"Bonjour {patient_name},\n"
+                f"Votre RDV du {date_str} à {time_str} a été ANNULÉ par le médecin.\n"
+                f"Veuillez nous excuser pour ce désagrément."
             )
         else:
             return

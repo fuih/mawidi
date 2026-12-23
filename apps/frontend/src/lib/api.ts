@@ -11,6 +11,7 @@ export const getImageUrl = (path: string | null) => {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 20000,
   withCredentials: true,
   xsrfCookieName: "csrf_token",
   xsrfHeaderName: "X-CSRF-Token",
@@ -48,8 +49,13 @@ api.interceptors.response.use(
   (error) => {
     const originalRequest = error.config;
 
-    // Do not intercept 401s for login requests
-    if (originalRequest.url?.includes('/login')) {
+    // Do not intercept 401s for login, auth probe, or refresh requests
+    if (
+      !originalRequest ||
+      originalRequest.url?.includes('/login') ||
+      originalRequest.url?.includes('/auth/me') ||
+      originalRequest.url?.includes('/auth/refresh')
+    ) {
       return Promise.reject(error);
     }
 
@@ -102,6 +108,7 @@ api.interceptors.response.use(
           
           if (err.type === 'string_pattern_mismatch') {
             if (field.includes('phone')) customMsg = "Numéro de téléphone invalide. Veuillez utiliser le format algérien valide.";
+            else if (field.includes('password')) customMsg = "Le mot de passe doit contenir au moins 8 caractères, dont une lettre et un chiffre.";
             else if (field.includes('name') || field.includes('nom')) customMsg = "Ce champ ne doit contenir que des lettres, des espaces ou des tirets.";
             else customMsg = "Format invalide.";
           } else if (err.type === 'string_too_short') {
@@ -115,7 +122,8 @@ api.interceptors.response.use(
             patient_name: "Nom du patient",
             patient_phone: "Téléphone du patient",
             phone: "Téléphone",
-            email: "Email"
+            email: "Email",
+            password: "Mot de passe"
           };
           const cleanField = fieldNameMap[field as string] || field;
 

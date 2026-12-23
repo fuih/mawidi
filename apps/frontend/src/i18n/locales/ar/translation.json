@@ -35,6 +35,7 @@
     "registerLoading": "جاري التسجيل...",
     "registerButton": "إنشاء حساب",
     "registerError": "خطأ أثناء التسجيل",
+    "serverUnavailable": "الخادم غير متاح مؤقتًا أو قيد التشغيل. يرجى المحاولة مرة أخرى بعد بضع ثوانٍ.",
     "registerSuccessTitle": "تم إنشاء الحساب بنجاح!",
     "registerSuccessDesc1": "حسابك قيد المراجعة من قبل فريقنا. ستتلقى بريدًا إلكترونيًا للتأكيد بمجرد الموافقة على ملفك الشخصي.",
     "registerSuccessStepsTitle": "الخطوات التالية:",
@@ -50,6 +51,8 @@
   "search": {
     "searchErrorInvalid": "لم يرجع الخادم قائمة صالحة.",
     "searchErrorFailed": "خطأ أثناء البحث",
+    "searchErrorUnavailable": "الخادم غير متاح مؤقتًا أو قيد التشغيل. يرجى المحاولة مرة أخرى بعد بضع ثوانٍ.",
+    "retry": "إعادة المحاولة",
     "searchTitle": "ابحث عن الطبيب المناسب",
     "searchSubtitle": "ابحث بالتخصص، المدينة، أو اسم الطبيب",
     "searchPlaceholder": "تخصص، طبيب...",

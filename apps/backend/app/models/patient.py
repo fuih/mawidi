@@ -37,7 +37,7 @@ class Patient(TimestampMixin, Base):
 
     # ── Relationships ────────────────────────────────────────
     appointments: Mapped[list["Appointment"]] = relationship(
-        "Appointment", back_populates="patient", lazy="selectin"
+        "Appointment", back_populates="patient", lazy="raise"
     )
 
     def __repr__(self) -> str:

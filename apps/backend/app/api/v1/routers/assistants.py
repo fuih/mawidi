@@ -8,14 +8,14 @@ from app.db.session import get_db
 from app.models.assistant import Assistant
 from app.models.doctor import Doctor
 from app.schemas.auth import AssistantRegister, AssistantResponse
-from app.core.dependencies import get_current_clinic_user
+from app.core.dependencies import get_current_doctor
 from app.core.security import get_password_hash
 
 router = APIRouter()
 
 @router.get("", response_model=List[AssistantResponse])
 async def get_assistants(
-    doctor: Doctor = Depends(get_current_clinic_user),
+    doctor: Doctor = Depends(get_current_doctor),
     db: AsyncSession = Depends(get_db)
 ):
     """Get all assistants for the logged-in doctor."""
@@ -26,7 +26,7 @@ async def get_assistants(
 @router.post("", response_model=AssistantResponse, status_code=status.HTTP_201_CREATED)
 async def create_assistant(
     data: AssistantRegister,
-    doctor: Doctor = Depends(get_current_clinic_user),
+    doctor: Doctor = Depends(get_current_doctor),
     db: AsyncSession = Depends(get_db)
 ):
     """Create a new assistant account linked to the doctor."""
@@ -53,7 +53,7 @@ async def create_assistant(
 @router.delete("/{assistant_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_assistant(
     assistant_id: uuid.UUID,
-    doctor: Doctor = Depends(get_current_clinic_user),
+    doctor: Doctor = Depends(get_current_doctor),
     db: AsyncSession = Depends(get_db)
 ):
     """Delete an assistant account."""

@@ -11,8 +11,10 @@ from app.core.config import settings
 
 engine_kwargs: dict[str, Any] = {"echo": False, "pool_pre_ping": True}
 if not settings.DATABASE_URL.startswith("sqlite"):
-    engine_kwargs["pool_size"] = 20
-    engine_kwargs["max_overflow"] = 10
+    engine_kwargs["pool_size"] = settings.DB_POOL_SIZE
+    engine_kwargs["max_overflow"] = settings.DB_MAX_OVERFLOW
+    
+    # Note: For Neon serverless Postgres, consider lowering pool_size or using PgBouncer.
 
 # Create the async engine
 engine = create_async_engine(settings.DATABASE_URL, **engine_kwargs)

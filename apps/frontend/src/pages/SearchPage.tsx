@@ -60,7 +60,11 @@ export function SearchPage() {
         setError(t('search.searchErrorInvalid'));
       }
     } catch (err: any) {
-      setError(t('search.searchErrorFailed'));
+      if (!err?.response || err?.code === "ECONNABORTED") {
+        setError(t('search.searchErrorUnavailable'));
+      } else {
+        setError(t('search.searchErrorFailed'));
+      }
       setDoctors([]);
     } finally {
       setLoading(false);
@@ -205,7 +209,17 @@ export function SearchPage() {
           {/* Results Area */}
           <div className="lg:col-span-3">
             {error && (
-              <div className="bg-red-50 text-red-700 p-3 rounded-lg mb-4 text-sm">{error}</div>
+              <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl mb-4 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  onClick={handleSearch}
+                  disabled={loading}
+                  className="shrink-0 bg-red-600 text-white px-4 py-1.5 rounded-lg font-medium hover:bg-red-700 transition-colors disabled:opacity-50"
+                >
+                  {t('search.retry')}
+                </button>
+              </div>
             )}
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">

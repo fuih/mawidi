@@ -35,6 +35,7 @@
     "registerLoading": "Inscription...",
     "registerButton": "S'inscrire",
     "registerError": "Erreur lors de l'inscription",
+    "serverUnavailable": "Le serveur est temporairement indisponible ou en cours de démarrage. Veuillez réessayer dans quelques secondes.",
     "registerSuccessTitle": "Compte créé avec succès !",
     "registerSuccessDesc1": "Votre compte est en attente de vérification par notre équipe. Vous recevrez un e-mail de confirmation une fois votre profil approuvé.",
     "registerSuccessStepsTitle": "Prochaines étapes :",
@@ -50,6 +51,8 @@
   "search": {
     "searchErrorInvalid": "Le serveur n'a pas renvoyé une liste valide.",
     "searchErrorFailed": "Erreur lors de la recherche",
+    "searchErrorUnavailable": "Le serveur est temporairement indisponible ou en cours de démarrage. Veuillez réessayer dans quelques secondes.",
+    "retry": "Réessayer",
     "searchTitle": "Trouvez le bon médecin",
     "searchSubtitle": "Recherchez par spécialité, ville ou nom de médecin",
     "searchPlaceholder": "Spécialité, médecin...",

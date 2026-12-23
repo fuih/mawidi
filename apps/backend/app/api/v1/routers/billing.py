@@ -103,10 +103,9 @@ async def verify_payment(
             payment.status = "paid"
             payment.completed_at = datetime.now(timezone.utc)
             
-            # Update Doctor Subscription
+            # Update Doctor Subscription (column is TIMESTAMP WITHOUT TIME ZONE)
             now = datetime.now(timezone.utc).replace(tzinfo=None)
             current_end_date = current_doctor.subscription_end_date
-            
             if current_end_date and current_end_date.tzinfo is not None:
                 current_end_date = current_end_date.replace(tzinfo=None)
                 
@@ -121,7 +120,9 @@ async def verify_payment(
             newest_end_date = new_end_date
             
             from app.models.notification import Notification
+            import uuid
             notification = Notification(
+                id=uuid.uuid4(),
                 doctor_id=current_doctor.id,
                 message=f"Paiement reçu ! Votre abonnement a été renouvelé avec succès jusqu'au {new_end_date.strftime('%d/%m/%Y')}."
             )

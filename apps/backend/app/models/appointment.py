@@ -4,6 +4,7 @@ Appointment ORM model with status enum.
 
 import enum
 import uuid
+import secrets
 from datetime import date, time
 from typing import TYPE_CHECKING
 
@@ -106,7 +107,7 @@ class Appointment(TimestampMixin, Base):
     reminder_sent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     cancellation_token: Mapped[str | None] = mapped_column(
         String(64), 
-        default=lambda: uuid.uuid4().hex,
+        default=lambda: secrets.token_urlsafe(32),
         nullable=True, 
         unique=True,
         index=True

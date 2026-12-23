@@ -179,16 +179,17 @@ async def create_appointment(
     if effective_mode == "queue_based":
 
 
+        # Fix: Get the maximum queue number to avoid race conditions with cancelled slots
         count_result = await db.execute(
-            select(func.count(Appointment.id)).where(
+            select(func.max(Appointment.queue_number)).where(
                 and_(
                     Appointment.doctor_id == data.doctor_id,
                     Appointment.appointment_date == data.appointment_date,
                 )
             )
         )
-        total_for_day = count_result.scalar() or 0
-        next_queue_number = total_for_day + 1
+        max_queue = count_result.scalar() or 0
+        next_queue_number = max_queue + 1
 
         # Enforce daily cap if set
         if doctor.max_daily_queue is not None and next_queue_number > doctor.max_daily_queue:
@@ -421,7 +422,8 @@ async def get_today_appointments(
     doctor_id: uuid.UUID,
 ) -> dict:
     """Fetch all of today's appointments for a doctor, ordered by time."""
-    today = datetime.now(timezone.utc).date()
+    local_tz = timezone(timedelta(hours=1))
+    today = datetime.now(local_tz).date()
 
     result = await db.execute(
         select(Appointment)
@@ -583,17 +585,17 @@ async def update_appointment_status(
     await db.commit()
     await db.refresh(appointment)
 
-    # Send SMS & Email Notification to Patient if confirmed
-    if data.status == AppointmentStatus.confirmed:
+    # Send SMS & Email Notification to Patient if confirmed or cancelled
+    if data.status in [AppointmentStatus.confirmed, AppointmentStatus.cancelled]:
         background_tasks.add_task(
             send_appointment_notification_sms,
             appointment.patient_phone,
             appointment.patient_name,
             appointment.appointment_date.strftime('%d/%m/%Y'),
             appointment.appointment_time.strftime('%H:%M') if appointment.appointment_time else None,
-            "confirmed",
+            data.status.value,
             appointment.queue_number,
-            str(appointment.id),
+            appointment.cancellation_token,
         )
         if appointment.patient_email:
             background_tasks.add_task(
@@ -603,7 +605,7 @@ async def update_appointment_status(
                 appointment.appointment_date.strftime('%d/%m/%Y'),
                 appointment.appointment_time.strftime('%H:%M') if appointment.appointment_time else None,
                 f"Dr. {appointment.doctor.first_name} {appointment.doctor.last_name}",
-                "confirmed",
+                data.status.value,
                 appointment.queue_number,
                 appointment.cancellation_token,
             )
@@ -669,17 +671,17 @@ async def reschedule_appointment(
 
     if effective_mode == "queue_based":
 
-        # Calculate new queue number for target date
+        # Fix: Get the maximum queue number to avoid race conditions with cancelled slots
         count_result = await db.execute(
-            select(func.count(Appointment.id)).where(
+            select(func.max(Appointment.queue_number)).where(
                 and_(
                     Appointment.doctor_id == doctor_id,
                     Appointment.appointment_date == data.appointment_date,
                 )
             )
         )
-        total_for_day = count_result.scalar() or 0
-        next_queue_number = total_for_day + 1
+        max_queue = count_result.scalar() or 0
+        next_queue_number = max_queue + 1
 
         if doctor.max_daily_queue is not None and next_queue_number > doctor.max_daily_queue:
             raise HTTPException(
@@ -719,7 +721,7 @@ async def reschedule_appointment(
         appointment.appointment_time.strftime('%H:%M') if appointment.appointment_time else None,
         "pending", # Using pending template because it contains queue info or resends time
         appointment.queue_number,
-        str(appointment.id),
+        appointment.cancellation_token,
     )
     if appointment.patient_email:
         background_tasks.add_task(
@@ -769,7 +771,8 @@ async def get_analytics_stats(
     status_counts = {row[0].value: row[1] for row in status_result.all()}
 
     # Today count
-    today = datetime.now(timezone.utc).date()
+    local_tz = timezone(timedelta(hours=1))
+    today = datetime.now(local_tz).date()
     today_result = await db.execute(
         select(func.count()).select_from(Appointment).where(
             and_(

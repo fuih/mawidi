@@ -3,7 +3,7 @@ Doctor ORM model.
 """
 
 import uuid
-from datetime import time
+from datetime import datetime, time
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -75,7 +75,6 @@ class Doctor(TimestampMixin, Base):
 
     # ── Subscription & Billing ───────────────────────────────
     subscription_status: Mapped[str] = mapped_column(String(20), default="trial", nullable=False)
-    from datetime import datetime
     subscription_end_date: Mapped[datetime | None] = mapped_column(nullable=True)
 
     # ── Relationships ────────────────────────────────────────
@@ -83,13 +82,13 @@ class Doctor(TimestampMixin, Base):
         "WorkingHours", back_populates="doctor", cascade="all, delete-orphan", lazy="selectin"
     )
     appointments: Mapped[list["Appointment"]] = relationship(
-        "Appointment", back_populates="doctor", cascade="all, delete-orphan", lazy="selectin"
+        "Appointment", back_populates="doctor", cascade="all, delete-orphan", lazy="raise"
     )
     assistants: Mapped[list["Assistant"]] = relationship(
         "Assistant", back_populates="doctor", cascade="all, delete-orphan", lazy="selectin"
     )
     notifications: Mapped[list["Notification"]] = relationship(
-        "Notification", back_populates="doctor", cascade="all, delete-orphan", lazy="selectin"
+        "Notification", back_populates="doctor", cascade="all, delete-orphan", lazy="raise"
     )
     blocked_slots: Mapped[list["BlockedSlot"]] = relationship(
         "BlockedSlot", back_populates="doctor", cascade="all, delete-orphan", lazy="selectin"

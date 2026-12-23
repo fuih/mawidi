@@ -4,6 +4,7 @@ FastAPI dependencies for authentication and authorization.
 
 import uuid
 from typing import Annotated
+from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordBearer
@@ -66,12 +67,11 @@ async def verify_csrf(request: Request):
             # where frontend JS cannot read third-party csrf_token cookies.
             origin = request.headers.get("origin")
             if origin:
-                from app.core.config import settings
                 import re
-                if origin in settings.CORS_ORIGINS:
+                from app.core.config import settings
+                if origin in settings.CORS_ORIGINS or origin == settings.FRONTEND_URL.rstrip("/"):
                     return
-                regex = r"https://.*\.loca\.lt|https://.*\.pinggy.*|https://.*\.vercel\.app|https://.*\.onrender\.com"
-                if re.match(regex, origin):
+                if re.match(r"^https://mawidi(-[a-z0-9-]+)?\.vercel\.app$", origin):
                     return
                     
             raise HTTPException(status_code=403, detail="CSRF token mismatch")
@@ -160,6 +160,18 @@ async def get_current_clinic_user(
                 detail="Votre compte est en attente de vérification.",
             )
             
+        if doctor.subscription_status != "active" and doctor.subscription_end_date:
+            end_date = (
+                doctor.subscription_end_date.replace(tzinfo=timezone.utc)
+                if doctor.subscription_end_date.tzinfo is None
+                else doctor.subscription_end_date
+            )
+            if end_date < datetime.now(timezone.utc):
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail="Subscription expired",
+                )
+            
         return doctor
 
     if user_type == "assistant":
@@ -195,7 +207,7 @@ async def get_optional_patient(
     if payload is None:
         return None
 
-    if payload.get("type") != "patient":
+    if payload.get("type") != "patient" or payload.get("token_type") != "access":
         return None
 
     user_id: str | None = payload.get("sub")
@@ -243,7 +255,7 @@ async def get_current_admin(
     if payload is None:
         raise credentials_exception
 
-    if payload.get("type") != "admin":
+    if payload.get("type") != "admin" or payload.get("token_type") != "access":
         raise credentials_exception
 
     user_id: str | None = payload.get("sub")

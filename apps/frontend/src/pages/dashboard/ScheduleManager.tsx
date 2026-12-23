@@ -24,7 +24,7 @@ const DAYS = [
 export function ScheduleManager() {
   const navigate = useNavigate();
   const { isAuthenticated, userType } = useAuthStore();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   const [schedule, setSchedule] = useState(
     DAYS.map((d) => ({

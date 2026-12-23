@@ -2,9 +2,10 @@ import uuid
 from typing import List
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, status, Response, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, status, Response, BackgroundTasks, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
+from sqlalchemy.orm import noload
 
 from app.db.session import get_db
 from app.core.security import verify_password, create_access_token, create_refresh_token
@@ -16,6 +17,7 @@ from app.schemas.admin import AdminLogin, PlatformStats, DoctorVerificationUpdat
 from app.schemas.doctor import DoctorDashboardProfile
 from app.schemas.auth import TokenResponse
 from app.core.dependencies import get_current_admin
+from app.core.limiter import limiter
 from app.services.email_service import send_doctor_approved_email
 
 from app.core.config import settings
@@ -23,27 +25,11 @@ from app.services import auth_service
 
 router = APIRouter()
 
-@router.get("/seed-initial-admin")
-async def seed_initial_admin(db: AsyncSession = Depends(get_db)):
-    """Seed the first admin. Only works if no admins exist in the database."""
-    # Check if any admin exists
-    result = await db.execute(select(Admin).limit(1))
-    if result.scalar_one_or_none() is not None:
-        raise HTTPException(status_code=400, detail="An admin already exists. Cannot seed again.")
-    
-    from app.core.security import get_password_hash
-    admin = Admin(
-        id=uuid.uuid4(),
-        email="admin@tabibak.pro",
-        password_hash=get_password_hash("admin123"),
-        is_active=True
-    )
-    db.add(admin)
-    await db.commit()
-    return {"message": "Admin created successfully! Email: admin@tabibak.pro, Password: admin123"}
 
 @router.post("/login")
+@limiter.limit("5/minute")
 async def login_admin(
+    request: Request,
     response: Response,
     data: AdminLogin,
     db: AsyncSession = Depends(get_db)
@@ -145,7 +131,7 @@ async def list_all_doctors(
     admin: Admin = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    result = await db.execute(select(Doctor))
+    result = await db.execute(select(Doctor).options(noload(Doctor.working_hours), noload(Doctor.assistants), noload(Doctor.blocked_slots)))
     return result.scalars().all()
 
 @router.patch("/doctors/{doctor_id}/verify", response_model=DoctorDashboardProfile)

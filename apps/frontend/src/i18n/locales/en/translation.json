@@ -35,6 +35,7 @@
     "registerLoading": "Registering...",
     "registerButton": "Register",
     "registerError": "Registration error",
+    "serverUnavailable": "The server is temporarily unavailable or waking up. Please try again in a few seconds.",
     "registerSuccessTitle": "Account created successfully!",
     "registerSuccessDesc1": "Your account is pending verification by our team. You will receive a confirmation email once your profile is approved.",
     "registerSuccessStepsTitle": "Next steps:",
@@ -50,6 +51,8 @@
   "search": {
     "searchErrorInvalid": "The server did not return a valid list.",
     "searchErrorFailed": "Error during search",
+    "searchErrorUnavailable": "The server is temporarily unavailable or waking up. Please try again in a few seconds.",
+    "retry": "Retry",
     "searchTitle": "Find the right doctor",
     "searchSubtitle": "Search by specialty, city, or doctor's name",
     "searchPlaceholder": "Specialty, doctor...",

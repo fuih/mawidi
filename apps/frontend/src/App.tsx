@@ -54,19 +54,12 @@ function App() {
           <Route path="/patient/dashboard" element={<PatientDashboard />} />
           <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/onboarding/booking-mode" element={<OnboardingBookingMode />} />
-          {/* Legacy routes for backwards compatibility */}
-          <Route path="/doctor/:identifier" element={<DoctorProfilePage />} />
-          <Route path="/doctor/:identifier/book" element={<BookingPage />} />
-          
-          {/* Catch-all routes for Doctor Public Profile and Booking */}
-          <Route path="/:identifier" element={<DoctorProfilePage />} />
-          <Route path="/:identifier/book" element={<BookingPage />} />
         </Route>
+
 
         {/* Dashboard Routes for Doctors */}
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<EnhancedDashboardOverview />} />
-          <Route path="agenda" element={<div className="p-8"><h1 className="text-2xl font-bold">Agenda</h1><p>Vue détaillée à venir...</p></div>} />
           <Route path="schedule" element={<ScheduleManager />} />
           <Route path="appointments" element={<AppointmentsList />} />
           <Route path="notifications" element={<NotificationsPage />} />
@@ -80,6 +73,15 @@ function App() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="doctors" element={<AdminDoctors />} />
+        </Route>
+
+        {/* Catch-all routes for Doctor Public Profile and Booking MUST BE LAST */}
+        <Route element={<Layout />}>
+          <Route path="/:identifier" element={<DoctorProfilePage />} />
+          <Route path="/:identifier/book" element={<BookingPage />} />
+          {/* Legacy routes for backwards compatibility */}
+          <Route path="/doctor/:identifier" element={<DoctorProfilePage />} />
+          <Route path="/doctor/:identifier/book" element={<BookingPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -1,5 +1,5 @@
 import logging
-import smtplib
+import aiosmtplib
 from email.message import EmailMessage
 from typing import Optional
 
@@ -8,7 +8,7 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-def send_welcome_email(email: str, name: str):
+async def send_welcome_email(email: str, name: str):
     """
     Sends a simple welcome email without a verification link.
     """
@@ -17,7 +17,7 @@ def send_welcome_email(email: str, name: str):
         print("\n" + "="*60)
         print("📧 MOCK WELCOME EMAIL SENT")
         print(f"To: {email}")
-        print("Subject: Bienvenue sur Tabibak.pro !")
+        print("Subject: Bienvenue sur Mawidi.pro !")
         print("Body:")
         print(f"Bonjour Dr. {name},")
         print("Nous sommes ravis de vous compter parmi nous. Votre compte a été créé avec succès.")
@@ -25,22 +25,22 @@ def send_welcome_email(email: str, name: str):
         return
 
     msg = EmailMessage()
-    msg["Subject"] = "Bienvenue sur Tabibak.pro !"
-    msg["From"] = f"Tabibak <{settings.SMTP_FROM}>"
+    msg["Subject"] = "Bienvenue sur Mawidi.pro !"
+    msg["From"] = f"Mawidi <{settings.SMTP_FROM}>"
     msg["To"] = email
     
     content = (
         f"Bonjour Dr. {name},\n\n"
         "Nous sommes ravis de vous compter parmi nous.\n"
         "Votre compte a été créé avec succès et vous pouvez désormais gérer vos rendez-vous.\n\n"
-        "L'équipe Tabibak"
+        "L'équipe Mawidi"
     )
     msg.set_content(content)
     
     html_content = f"""
     <html>
       <body style="font-family: Arial, sans-serif; color: #333;">
-        <h2>Bienvenue sur Tabibak.pro !</h2>
+        <h2>Bienvenue sur Mawidi.pro !</h2>
         <p>Bonjour Dr. {name},</p>
         <p>Nous sommes ravis de vous compter parmi nous.</p>
         <p>Votre compte a été créé avec succès et vous pouvez dès à présent configurer votre profil et vos horaires.</p>
@@ -50,20 +50,25 @@ def send_welcome_email(email: str, name: str):
     msg.add_alternative(html_content, subtype='html')
 
     try:
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
-            server.starttls()
-            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+        # Send email asynchronously
+        await aiosmtplib.send(
+            msg,
+            hostname=settings.SMTP_HOST,
+            port=settings.SMTP_PORT,
+            username=settings.SMTP_USER,
+            password=settings.SMTP_PASSWORD,
+            start_tls=True
+        )
         logger.info(f"Welcome email sent successfully to {email}")
     except Exception as e:
         logger.error(f"Failed to send welcome email to {email}: {e}")
         print("\n" + "="*60)
         print("📧 MOCK WELCOME EMAIL (FALLBACK AFTER SMTP ERROR)")
         print(f"To: {email}")
-        print("Subject: Bienvenue sur Tabibak.pro !")
+        print("Subject: Bienvenue sur Mawidi.pro !")
         print("="*60 + "\n")
 
-def send_verification_email(email: str, token: str):
+async def send_verification_email(email: str, token: str):
     """
     Real email sending service using standard smtplib.
     Runs synchronously in a background thread pool by FastAPI.
@@ -80,24 +85,24 @@ def send_verification_email(email: str, token: str):
         print("Subject: Veuillez vérifier votre adresse e-mail")
         print("Body:")
         print("Bonjour,")
-        print(f"Merci de vous être inscrit sur Tabibak.pro. Veuillez cliquer sur le lien ci-dessous pour vérifier votre adresse e-mail :")
+        print(f"Merci de vous être inscrit sur Mawidi.pro. Veuillez cliquer sur le lien ci-dessous pour vérifier votre adresse e-mail :")
         print(f"\n{verify_url}\n")
         print("="*60 + "\n")
         return
 
     # Real SMTP send
     msg = EmailMessage()
-    msg["Subject"] = "Veuillez vérifier votre adresse e-mail - Tabibak.pro"
-    msg["From"] = f"Tabibak <{settings.SMTP_FROM}>"
+    msg["Subject"] = "Veuillez vérifier votre adresse e-mail - Mawidi.pro"
+    msg["From"] = f"Mawidi <{settings.SMTP_FROM}>"
     msg["To"] = email
     
     content = (
         "Bonjour,\n\n"
-        "Merci de vous être inscrit sur Tabibak.pro.\n"
+        "Merci de vous être inscrit sur Mawidi.pro.\n"
         "Veuillez cliquer sur le lien ci-dessous pour vérifier votre adresse e-mail :\n\n"
         f"{verify_url}\n\n"
         "Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail.\n\n"
-        "L'équipe Tabibak"
+        "L'équipe Mawidi"
     )
     msg.set_content(content)
     
@@ -105,7 +110,7 @@ def send_verification_email(email: str, token: str):
     html_content = f"""
     <html>
       <body style="font-family: Arial, sans-serif; color: #333;">
-        <h2>Bienvenue sur Tabibak.pro !</h2>
+        <h2>Bienvenue sur Mawidi.pro !</h2>
         <p>Merci de vous être inscrit.</p>
         <p>Veuillez cliquer sur le bouton ci-dessous pour vérifier votre adresse e-mail :</p>
         <p>
@@ -123,11 +128,15 @@ def send_verification_email(email: str, token: str):
     msg.add_alternative(html_content, subtype='html')
 
     try:
-        # Connect to SMTP server
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
-            server.starttls()
-            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+        # Send email asynchronously
+        await aiosmtplib.send(
+            msg,
+            hostname=settings.SMTP_HOST,
+            port=settings.SMTP_PORT,
+            username=settings.SMTP_USER,
+            password=settings.SMTP_PASSWORD,
+            start_tls=True
+        )
             
         logger.info(f"Real verification email sent successfully to {email}")
     except Exception as e:
@@ -139,7 +148,7 @@ def send_verification_email(email: str, token: str):
         print(f"\n{verify_url}\n")
         print("="*60 + "\n")
 
-def send_password_reset_email(email: str, token: str):
+async def send_password_reset_email(email: str, token: str):
     """
     Sends a password reset email using standard smtplib.
     """
@@ -163,8 +172,8 @@ def send_password_reset_email(email: str, token: str):
 
     # Real SMTP send
     msg = EmailMessage()
-    msg["Subject"] = "Réinitialisation de votre mot de passe - Tabibak.pro"
-    msg["From"] = f"Tabibak <{settings.SMTP_FROM}>"
+    msg["Subject"] = "Réinitialisation de votre mot de passe - Mawidi.pro"
+    msg["From"] = f"Mawidi <{settings.SMTP_FROM}>"
     msg["To"] = email
     
     content = (
@@ -174,7 +183,7 @@ def send_password_reset_email(email: str, token: str):
         f"{reset_url}\n\n"
         "Ce lien expirera dans 15 minutes.\n"
         "Si vous n'avez pas demandé cette réinitialisation, veuillez ignorer cet e-mail.\n\n"
-        "L'équipe Tabibak"
+        "L'équipe Mawidi"
     )
     msg.set_content(content)
     
@@ -201,11 +210,15 @@ def send_password_reset_email(email: str, token: str):
     msg.add_alternative(html_content, subtype='html')
 
     try:
-        # Connect to SMTP server
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
-            server.starttls()
-            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+        # Send email asynchronously
+        await aiosmtplib.send(
+            msg,
+            hostname=settings.SMTP_HOST,
+            port=settings.SMTP_PORT,
+            username=settings.SMTP_USER,
+            password=settings.SMTP_PASSWORD,
+            start_tls=True
+        )
             
         logger.info(f"Password reset email sent successfully to {email}")
     except Exception as e:
@@ -217,7 +230,7 @@ def send_password_reset_email(email: str, token: str):
         print(f"\n{reset_url}\n")
         print("="*60 + "\n")
 
-def send_doctor_approved_email(email: str, name: str, slug: str):
+async def send_doctor_approved_email(email: str, name: str, slug: str):
     """
     Sends an email to a doctor when their account is verified/approved by an admin.
     """
@@ -231,7 +244,7 @@ def send_doctor_approved_email(email: str, name: str, slug: str):
         print("\n" + "="*60)
         print("📧 MOCK DOCTOR APPROVAL EMAIL SENT")
         print(f"To: {email}")
-        print("Subject: Votre compte Tabibak est maintenant actif !")
+        print("Subject: Votre compte Mawidi est maintenant actif !")
         print("Body:")
         print(f"Félicitations Dr. {name},")
         print("Votre compte a été vérifié et approuvé par notre équipe.")
@@ -241,8 +254,8 @@ def send_doctor_approved_email(email: str, name: str, slug: str):
         return
 
     msg = EmailMessage()
-    msg["Subject"] = "Votre compte Tabibak est maintenant actif !"
-    msg["From"] = f"Tabibak <{settings.SMTP_FROM}>"
+    msg["Subject"] = "Votre compte Mawidi est maintenant actif !"
+    msg["From"] = f"Mawidi <{settings.SMTP_FROM}>"
     msg["To"] = email
     
     content = (
@@ -255,8 +268,8 @@ def send_doctor_approved_email(email: str, name: str, slug: str):
         "2. Configurez vos horaires de travail et votre mode de consultation\n"
         "3. Commencez à recevoir des rendez-vous !\n\n"
         f"Accédez à votre tableau de bord ici : {dashboard_url}\n\n"
-        "Bienvenue sur Tabibak.pro,\n"
-        "L'équipe Tabibak"
+        "Bienvenue sur Mawidi.pro,\n"
+        "L'équipe Mawidi"
     )
     msg.set_content(content)
     
@@ -290,21 +303,26 @@ def send_doctor_approved_email(email: str, name: str, slug: str):
     msg.add_alternative(html_content, subtype='html')
 
     try:
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
-            server.starttls()
-            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+        # Send email asynchronously
+        await aiosmtplib.send(
+            msg,
+            hostname=settings.SMTP_HOST,
+            port=settings.SMTP_PORT,
+            username=settings.SMTP_USER,
+            password=settings.SMTP_PASSWORD,
+            start_tls=True
+        )
         logger.info(f"Doctor approval email sent successfully to {email}")
     except Exception as e:
         logger.error(f"Failed to send doctor approval email to {email}: {e}")
         print("\n" + "="*60)
         print("📧 MOCK DOCTOR APPROVAL EMAIL (FALLBACK AFTER SMTP ERROR)")
         print(f"To: {email}")
-        print("Subject: Votre compte Tabibak est maintenant actif !")
+        print("Subject: Votre compte Mawidi est maintenant actif !")
         print(f"Lien : {booking_url}")
         print("="*60 + "\n")
 
-def send_appointment_notification_email(
+async def send_appointment_notification_email(
     email: str,
     patient_name: str,
     date_str: str,
@@ -336,7 +354,7 @@ def send_appointment_notification_email(
     
     cancel_html = ""
     if cancellation_token and status_msg in ["pending", "confirmed"]:
-        cancel_url = f"{frontend_url}/guest-cancel?token={cancellation_token}"
+        cancel_url = f"{frontend_url}/cancel-appointment/{cancellation_token}"
         cancel_html = f'<p style="margin-top: 20px; font-size: 12px; color: #666;">Pour annuler ce rendez-vous, <a href="{cancel_url}" style="color: #d9534f;">cliquez ici</a>.</p>'
 
     if not settings.SMTP_HOST or not settings.SMTP_USER or not settings.SMTP_PASSWORD:
@@ -351,7 +369,7 @@ def send_appointment_notification_email(
 
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = f"Tabibak <{settings.SMTP_FROM}>"
+    msg["From"] = f"Mawidi <{settings.SMTP_FROM}>"
     msg["To"] = email
     
     html_content = f"""
@@ -365,7 +383,7 @@ def send_appointment_notification_email(
             <p style="margin: 0 0 10px 0;"><strong>Date :</strong> {date_str}</p>
             <p style="margin: 0;"><strong>Heure / File :</strong> {time_str if time_str else (f"Ticket #{queue_number}" if queue_number else "N/A")}</p>
         </div>
-        <p>Merci d'avoir choisi Tabibak.pro.</p>
+        <p>Merci d'avoir choisi Mawidi.pro.</p>
         {cancel_html}
       </body>
     </html>
@@ -373,10 +391,15 @@ def send_appointment_notification_email(
     msg.add_alternative(html_content, subtype='html')
 
     try:
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
-            server.starttls()
-            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+        # Send email asynchronously
+        await aiosmtplib.send(
+            msg,
+            hostname=settings.SMTP_HOST,
+            port=settings.SMTP_PORT,
+            username=settings.SMTP_USER,
+            password=settings.SMTP_PASSWORD,
+            start_tls=True
+        )
         logger.info(f"Appointment email sent successfully to {email}")
     except Exception as e:
         logger.error(f"Failed to send appointment email to {email}: {e}")

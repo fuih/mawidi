@@ -82,7 +82,9 @@ async def reschedule_my_appointment(
     return await appointment_service.patient_reschedule_appointment(db, appointment_id, current_patient.id, data)
 
 @router.get("/guest/{cancellation_token}", response_model=appointment_schemas.AppointmentResponse)
+@limiter.limit("10/minute", key_func=lambda request: request.path_params.get("cancellation_token", request.client.host))
 async def get_guest_appointment(
+    request: Request,
     cancellation_token: str,
     db: AsyncSession = Depends(get_db)
 ):

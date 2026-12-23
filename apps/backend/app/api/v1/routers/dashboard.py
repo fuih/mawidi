@@ -13,7 +13,7 @@ from app.models.working_hours import WorkingHours
 from app.schemas import doctor as doctor_schemas
 from app.schemas import appointment as appointment_schemas
 from app.schemas import working_hours as working_hours_schemas
-from app.core.dependencies import get_current_clinic_user
+from app.core.dependencies import get_current_clinic_user, get_current_doctor
 from app.services import appointment_service
 from app.models.blocked_slot import BlockedSlot
 from pydantic import BaseModel
@@ -22,7 +22,7 @@ router = APIRouter()
 
 @router.get("/profile", response_model=doctor_schemas.DoctorDashboardProfile)
 async def get_own_profile(
-    current_doctor: Doctor = Depends(get_current_clinic_user)
+    current_doctor: Doctor = Depends(get_current_doctor)
 ):
     """Get the currently logged-in doctor's full profile."""
     return current_doctor
@@ -36,7 +36,7 @@ class AutoConfirmUpdate(BaseModel):
 async def toggle_auto_confirm(
     data: AutoConfirmUpdate,
     db: AsyncSession = Depends(get_db),
-    current_doctor: Doctor = Depends(get_current_clinic_user),
+    current_doctor: Doctor = Depends(get_current_doctor),
 ):
     """Toggle auto-confirmation of new appointments."""
     current_doctor.auto_confirm_appointments = data.auto_confirm
@@ -49,7 +49,7 @@ async def toggle_auto_confirm(
 async def update_own_profile(
     profile_update: doctor_schemas.DoctorProfileUpdate,
     db: AsyncSession = Depends(get_db),
-    current_doctor: Doctor = Depends(get_current_clinic_user)
+    current_doctor: Doctor = Depends(get_current_doctor)
 ):
     """Update doctor's profile."""
     update_data = profile_update.model_dump(exclude_unset=True)
@@ -71,7 +71,7 @@ from app.services.storage_service import save_profile_photo
 async def upload_profile_photo(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
-    current_doctor: Doctor = Depends(get_current_clinic_user)
+    current_doctor: Doctor = Depends(get_current_doctor)
 ):
     """Upload and update the doctor's profile photo."""
     photo_url = await save_profile_photo(file, str(current_doctor.id), current_doctor.profile_photo_url)
@@ -247,7 +247,7 @@ class BookingModeUpdate(doctor_schemas.BaseModel):
 async def update_booking_mode(
     data: BookingModeUpdate,
     db: AsyncSession = Depends(get_db),
-    current_doctor: Doctor = Depends(get_current_clinic_user),
+    current_doctor: Doctor = Depends(get_current_doctor),
 ):
     """Update the doctor's booking mode and queue settings."""
     current_doctor.booking_mode = data.booking_mode
@@ -283,7 +283,7 @@ async def block_rest_of_day(
         doctor_id=current_doctor.id,
         blocked_date=today,
         start_time=current_time,
-        end_time=None, # Rest of the day
+        end_time=time(23, 59), # Rest of the day
         reason="Bloqué en urgence par le médecin",
     )
     db.add(block)
@@ -314,7 +314,8 @@ async def manual_book_appointment(
     appointment = await appointment_service.create_appointment(
         db, 
         full_appointment, 
-        background_tasks
+        background_tasks,
+        skip_anti_spam=True
     )
     return appointment
 
@@ -326,7 +327,7 @@ async def close_queue_today(
 ):
     """Instantly close queue bookings for today by creating a full-day blocked slot."""
     local_tz = timezone(timedelta(hours=1))
-    today = date.today()
+    today = datetime.now(local_tz).date()
 
     # Check if already blocked today
     from sqlalchemy import and_
@@ -363,7 +364,8 @@ async def reopen_queue_today(
 ):
     """Re-open queue bookings for today by removing the full-day blocked slot."""
     from sqlalchemy import and_, delete
-    today = date.today()
+    local_tz = timezone(timedelta(hours=1))
+    today = datetime.now(local_tz).date()
     await db.execute(
         delete(BlockedSlot).where(
             and_(

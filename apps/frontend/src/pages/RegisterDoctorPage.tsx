@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, Clock, Eye, EyeOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../lib/api";
+import { ALGERIAN_WILAYAS, MEDICAL_SPECIALTIES } from "../constants";
 
 export function RegisterDoctorPage() {
   const { t } = useTranslation();
@@ -20,12 +21,16 @@ export function RegisterDoctorPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [cities, setCities] = useState<string[]>([]);
-  const [specialties, setSpecialties] = useState<string[]>([]);
+  const [cities, setCities] = useState<string[]>(ALGERIAN_WILAYAS);
+  const [specialties, setSpecialties] = useState<string[]>(MEDICAL_SPECIALTIES);
 
   useEffect(() => {
-    api.get("/search/cities").then((r) => setCities(r.data)).catch(() => {});
-    api.get("/search/specialties").then((r) => setSpecialties(r.data)).catch(() => {});
+    api.get("/search/cities").then((r) => {
+      if (Array.isArray(r.data) && r.data.length > 0) setCities(r.data);
+    }).catch(() => {});
+    api.get("/search/specialties").then((r) => {
+      if (Array.isArray(r.data) && r.data.length > 0) setSpecialties(r.data);
+    }).catch(() => {});
   }, []);
 
   const set = (field: string, value: string) => setForm({ ...form, [field]: value });
@@ -39,7 +44,11 @@ export function RegisterDoctorPage() {
       await api.post("/auth/register", form);
       setSuccess(true);
     } catch (err: any) {
-      setError(err.response?.data?.detail || t('auth.registerError'));
+      if (!err?.response || err?.code === "ECONNABORTED") {
+        setError(t('auth.serverUnavailable'));
+      } else {
+        setError(err.response?.data?.detail || t('auth.registerError'));
+      }
     } finally {
       setLoading(false);
     }

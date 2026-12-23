@@ -18,6 +18,8 @@ class Settings(BaseSettings):
         default="postgresql+asyncpg://user:password@localhost:5432/tabibak",
         description="Async PostgreSQL connection string",
     )
+    DB_POOL_SIZE: int = Field(default=20, description="Database connection pool size")
+    DB_MAX_OVERFLOW: int = Field(default=10, description="Database connection max overflow")
 
     # ── JWT / Auth ────────────────────────────────────────────
     SECRET_KEY: str = Field(
@@ -28,7 +30,9 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7)
 
     # ── CORS ──────────────────────────────────────────────────
-    CORS_ORIGINS: list[str] = Field(default=["http://localhost:5173"])
+    CORS_ORIGINS: list[str] = Field(
+        default=["http://localhost:5173", "https://mawidi-1.vercel.app"]
+    )
 
     # ── Project ───────────────────────────────────────────────
     PROJECT_NAME: str = "Mawidi API"

@@ -89,7 +89,8 @@ class AppointmentListResponse(BaseModel):
 
 class PatientStats(BaseModel):
     """Patient statistics summary."""
-    total: int
+    total_terminal: int
+    completed: int
     no_shows: int
     rate: float
 

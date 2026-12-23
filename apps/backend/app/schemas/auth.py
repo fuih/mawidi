@@ -2,9 +2,18 @@
 Auth-related Pydantic schemas (registration, login, tokens).
 """
 
-from pydantic import BaseModel, EmailStr, Field
+import re
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.schemas.common import NAME_REGEX, PHONE_REGEX
+
+
+def _validate_password_strength(value: str | None) -> str | None:
+    if value is None:
+        return value
+    if not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
+        raise ValueError("Le mot de passe doit contenir au moins une lettre et un chiffre.")
+    return value
 
 
 # ── Doctor Auth ──────────────────────────────────────────────────
@@ -20,6 +29,11 @@ class DoctorRegister(BaseModel):
     specialty: str = Field(min_length=1, max_length=100)
     city: str = Field(min_length=1, max_length=100)
     gender: str | None = Field(default=None, max_length=20)
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, v: str) -> str:
+        return _validate_password_strength(v) or v
 
 
 class DoctorLogin(BaseModel):
@@ -39,6 +53,11 @@ class PatientRegister(BaseModel):
     phone: str = Field(min_length=9, max_length=20, pattern=PHONE_REGEX)
     email: EmailStr | None = None
     password: str | None = Field(default=None, min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, v: str | None) -> str | None:
+        return _validate_password_strength(v)
 
 
 class PatientLogin(BaseModel):
@@ -71,6 +90,11 @@ class AssistantRegister(BaseModel):
     phone: str = Field(min_length=9, max_length=20, pattern=PHONE_REGEX)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, v: str) -> str:
+        return _validate_password_strength(v) or v
 
 from uuid import UUID
 class AssistantResponse(BaseModel):

@@ -78,8 +78,6 @@ async def chargily_webhook(request: Request, db: AsyncSession = Depends(get_db))
         # If doctor has an active subscription ending in the future, extend it.
         # Otherwise, start from today.
         current_end_date = doctor.subscription_end_date
-        
-        # Ensure we're comparing timezone-naive datetimes
         if current_end_date and current_end_date.tzinfo is not None:
             current_end_date = current_end_date.replace(tzinfo=None)
             
@@ -93,7 +91,9 @@ async def chargily_webhook(request: Request, db: AsyncSession = Depends(get_db))
         doctor.subscription_end_date = new_end_date
         
         # Create an in-app notification
+        import uuid
         notification = Notification(
+            id=uuid.uuid4(),
             doctor_id=doctor.id,
             message=f"Paiement reçu ! Votre abonnement a été renouvelé avec succès jusqu'au {new_end_date.strftime('%d/%m/%Y')}."
         )

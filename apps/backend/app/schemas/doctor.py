@@ -70,10 +70,23 @@ class DoctorProfileUpdate(BaseModel):
     address: str | None = None
     google_maps_url: str | None = Field(default=None, max_length=500)
     slug: str | None = Field(default=None, max_length=255)
+
     bio: str | None = None
     bio_ar: str | None = None
     profile_photo_url: str | None = None
     consultation_fee: Decimal | None = Field(default=None, ge=0)
+
+    from pydantic import field_validator
+    @field_validator('slug')
+    def validate_slug(cls, v):
+        if v:
+            reserved = {"login", "register", "search", "admin", "dashboard", "onboarding", "verify-email", "forgot-password", "reset-password", "patient"}
+            if v.lower() in reserved:
+                raise ValueError("Ce lien personnalisé est réservé et ne peut pas être utilisé.")
+            import re
+            if not re.match(r'^[a-z0-9-]+$', v.lower()):
+                raise ValueError("Le lien personnalisé ne peut contenir que des lettres, des chiffres et des tirets.")
+        return v
 
 
 class DoctorSearchResult(BaseModel):
